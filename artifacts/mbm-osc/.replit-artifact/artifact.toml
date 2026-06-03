@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "MBM OSC"
+version = "1.0.0"
+id = "artifacts/mbm-osc"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23913
+
+[services.development]
+run = "pnpm --filter @workspace/mbm-osc run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mbm-osc", "run", "build" ]
+publicDir = "artifacts/mbm-osc/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23913"
+BASE_PATH = "/"

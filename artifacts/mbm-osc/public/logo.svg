@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100" fill="none">
+  <rect width="400" height="100" rx="16" fill="transparent"/>
+  <path d="M40 30 L55 70 L70 30 L85 70 L100 30" stroke="#7C3AED" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="120" y="65" font-family="system-ui, sans-serif" font-size="48" font-weight="900" fill="#F3F4F6" letter-spacing="-1">MBM<tspan fill="#7C3AED">OSC</tspan></text>
+</svg>
