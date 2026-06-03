@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
+import { useGetMe } from "@workspace/api-client-react";
 import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, Menu, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -10,6 +11,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   const { signOut } = useClerk();
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const { data: me } = useGetMe();
+
+  const profileUsername = me?.username ?? null;
 
   const navigation = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -42,6 +46,44 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </>
   );
 
+  const UserFooter = () => (
+    <div className="p-4 border-t border-border">
+      <div className="flex items-center gap-3 px-3 py-2 mb-2 rounded-md">
+        <Avatar className="h-8 w-8 border border-border">
+          <AvatarImage src={user?.imageUrl} />
+          <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
+        </Avatar>
+        <div className="flex flex-col flex-1 min-w-0">
+          <span className="text-sm font-medium truncate">{me?.displayName || user?.fullName || user?.username}</span>
+          {profileUsername && (
+            <span className="text-xs text-muted-foreground truncate">@{profileUsername}</span>
+          )}
+        </div>
+      </div>
+      <div className="space-y-1">
+        {profileUsername ? (
+          <Link href={`/u/${profileUsername}`} className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+            <User className="h-4 w-4" />
+            Profile
+          </Link>
+        ) : (
+          <span className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground opacity-40 cursor-default select-none">
+            <User className="h-4 w-4" />
+            Profile
+          </span>
+        )}
+        <Link href="/settings" className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+          <Settings className="h-4 w-4" />
+          Settings
+        </Link>
+        <button onClick={() => signOut({ redirectUrl: basePath || "/" })} className="w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
+          <LogOut className="h-4 w-4" />
+          Sign Out
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
       {/* Mobile Header */}
@@ -62,6 +104,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="flex-1 overflow-y-auto py-4 px-3">
               <NavLinks />
             </div>
+            <UserFooter />
           </SheetContent>
         </Sheet>
       </div>
@@ -75,31 +118,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="flex-1 overflow-y-auto py-6 px-3">
           <NavLinks />
         </div>
-        <div className="p-4 border-t border-border">
-          <div className="flex items-center gap-3 px-3 py-2 mb-2 rounded-md">
-            <Avatar className="h-8 w-8 border border-border">
-              <AvatarImage src={user?.imageUrl} />
-              <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
-            </Avatar>
-            <div className="flex flex-col flex-1 min-w-0">
-              <span className="text-sm font-medium truncate">{user?.fullName || user?.username}</span>
-            </div>
-          </div>
-          <div className="space-y-1">
-            <Link href={`/u/${user?.username}`} className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
-              <User className="h-4 w-4" />
-              Profile
-            </Link>
-            <Link href="/settings" className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
-              <Settings className="h-4 w-4" />
-              Settings
-            </Link>
-            <button onClick={() => signOut({ redirectUrl: basePath || "/" })} className="w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
-              <LogOut className="h-4 w-4" />
-              Sign Out
-            </button>
-          </div>
-        </div>
+        <UserFooter />
       </div>
 
       {/* Main Content */}
