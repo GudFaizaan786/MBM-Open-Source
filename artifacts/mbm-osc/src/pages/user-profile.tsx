@@ -24,15 +24,12 @@ export default function UserProfile() {
   // If the URL has a placeholder/null username, redirect to the real profile once available
   const isBadUsername = !safeUsername || safeUsername === "null" || safeUsername === "undefined";
 
-  const { data: user, isLoading: loadingUser } = useGetUserByUsername(safeUsername, {
-    query: { enabled: !!safeUsername && !isBadUsername },
-  });
-  const { data: repos, isLoading: loadingRepos } = useGetUserRepos(safeUsername, {
-    query: { enabled: !!safeUsername && !isBadUsername },
-  });
-  const { data: contributions, isLoading: loadingContributions } = useGetUserContributions(safeUsername, {
-    query: { enabled: !!safeUsername && !isBadUsername },
-  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: user, isLoading: loadingUser } = useGetUserByUsername(safeUsername, { query: { enabled: !!safeUsername && !isBadUsername } as any });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: repos, isLoading: loadingRepos } = useGetUserRepos(safeUsername, { query: { enabled: !!safeUsername && !isBadUsername } as any });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: contributions, isLoading: loadingContributions } = useGetUserContributions(safeUsername, { query: { enabled: !!safeUsername && !isBadUsername } as any });
 
   const isOwnProfile = !!me?.username && me.username === safeUsername;
 

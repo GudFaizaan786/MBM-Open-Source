@@ -3,7 +3,7 @@ import { useClerk, useUser } from "@clerk/react";
 import { useGetMe } from "@workspace/api-client-react";
 import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, Menu, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -97,6 +97,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <Button variant="ghost" size="icon"><Menu className="h-5 w-5" /></Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-64 p-0 bg-sidebar border-r-border flex flex-col">
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
             <div className="p-4 border-b border-border flex items-center gap-2">
               <Code2 className="h-6 w-6 text-primary" />
               <span className="font-bold tracking-tight text-sidebar-foreground">MBM OSC</span>

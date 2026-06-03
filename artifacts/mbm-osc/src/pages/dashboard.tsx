@@ -18,9 +18,8 @@ export default function Dashboard() {
   const { data: summary, isLoading: loadingSummary } = useGetDashboardSummary();
   const { data: activity, isLoading: loadingActivity } = useGetRecentActivity();
   const { data: trending, isLoading: loadingTrending } = useGetTrendingRepos();
-  const { data: contributions, isLoading: loadingContributions } = useGetUserContributions(me?.username || "", {
-    query: { enabled: !!me?.username }
-  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: contributions, isLoading: loadingContributions } = useGetUserContributions(me?.username || "", { query: { enabled: !!me?.username } as any });
 
   return (
     <AppLayout>
