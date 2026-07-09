@@ -413,3 +413,181 @@ export const GetTrendingReposResponseItem = zod.object({
 export const GetTrendingReposResponse = zod.array(GetTrendingReposResponseItem)
 
 
+/**
+ * @summary List all subjects
+ */
+export const ListSubjectsQueryParams = zod.object({
+  "branch": zod.coerce.string().optional(),
+  "semester": zod.coerce.number().optional()
+})
+
+export const ListSubjectsResponseItem = zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "branch": zod.string(),
+  "semester": zod.number().nullish(),
+  "credits": zod.number().nullish()
+})
+export const ListSubjectsResponse = zod.array(ListSubjectsResponseItem)
+
+
+/**
+ * @summary Add reaction to a repo
+ */
+export const AddReactionParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AddReactionBody = zod.object({
+  "type": zod.enum(['helpful', 'fire', 'bookmark'])
+})
+
+export const AddReactionResponse = zod.object({
+  "helpful": zod.number(),
+  "fire": zod.number(),
+  "bookmark": zod.number(),
+  "myReactions": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Remove reaction from a repo
+ */
+export const RemoveReactionParams = zod.object({
+  "id": zod.coerce.number(),
+  "type": zod.enum(['helpful', 'fire', 'bookmark'])
+})
+
+export const RemoveReactionResponse = zod.object({
+  "helpful": zod.number(),
+  "fire": zod.number(),
+  "bookmark": zod.number(),
+  "myReactions": zod.array(zod.string())
+})
+
+
+/**
+ * @summary List study groups
+ */
+export const ListGroupsQueryParams = zod.object({
+  "branch": zod.coerce.string().optional()
+})
+
+export const ListGroupsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "branch": zod.string().nullish(),
+  "semester": zod.number().nullish(),
+  "isPrivate": zod.boolean(),
+  "inviteCode": zod.string().nullish(),
+  "ownerId": zod.number(),
+  "memberCount": zod.number().optional(),
+  "createdAt": zod.string()
+})
+export const ListGroupsResponse = zod.array(ListGroupsResponseItem)
+
+
+/**
+ * @summary Create a study group
+ */
+
+
+
+export const CreateGroupBody = zod.object({
+  "name": zod.string().min(1),
+  "description": zod.string().optional(),
+  "branch": zod.string().optional(),
+  "semester": zod.number().optional(),
+  "isPrivate": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Join a study group via invite code
+ */
+export const JoinGroupParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const JoinGroupBody = zod.object({
+  "inviteCode": zod.string().optional()
+})
+
+export const JoinGroupResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "branch": zod.string().nullish(),
+  "semester": zod.number().nullish(),
+  "isPrivate": zod.boolean(),
+  "inviteCode": zod.string().nullish(),
+  "ownerId": zod.number(),
+  "memberCount": zod.number().optional(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get user notifications
+ */
+export const GetNotificationsQueryParams = zod.object({
+  "unreadOnly": zod.coerce.boolean().optional()
+})
+
+export const GetNotificationsResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "type": zod.enum(['star', 'comment', 'group_invite', 'weekly_digest']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "link": zod.string().nullish(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const GetNotificationsResponse = zod.array(GetNotificationsResponseItem)
+
+
+/**
+ * @summary Mark notifications as read
+ */
+export const MarkNotificationsReadBody = zod.object({
+  "ids": zod.array(zod.number()).optional()
+})
+
+
+/**
+ * @summary Get shareable contribution card data
+ */
+export const GetShareableCardResponse = zod.object({
+  "userId": zod.number(),
+  "username": zod.string(),
+  "displayName": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "branch": zod.string().nullish(),
+  "batchYear": zod.number().nullish(),
+  "totalContributions": zod.number(),
+  "currentStreak": zod.number(),
+  "longestStreak": zod.number(),
+  "topRepos": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "type": zod.enum(['assignment', 'note', 'project', 'skill']),
+  "subject": zod.string().nullish(),
+  "isPublic": zod.boolean(),
+  "ownerId": zod.number(),
+  "ownerUsername": zod.string(),
+  "ownerDisplayName": zod.string(),
+  "ownerAvatarUrl": zod.string().nullish(),
+  "starCount": zod.number(),
+  "contributionCount": zod.number(),
+  "isStarredByMe": zod.boolean().optional(),
+  "tags": zod.array(zod.string()).optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+})
+
+

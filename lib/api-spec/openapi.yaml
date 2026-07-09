@@ -13,6 +13,9 @@ tags:
   - name: contributions
   - name: leaderboard
   - name: dashboard
+  - name: subjects
+  - name: groups
+  - name: notifications
 
 paths:
   /healthz:
@@ -393,6 +396,190 @@ paths:
                 items:
                   $ref: "#/components/schemas/Repo"
 
+  /subjects:
+    get:
+      operationId: listSubjects
+      tags: [subjects]
+      summary: List all subjects
+      parameters:
+        - name: branch
+          in: query
+          schema:
+            type: string
+        - name: semester
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+
+  /repos/{id}/reactions:
+    post:
+      operationId: addReaction
+      tags: [repos]
+      summary: Add reaction to a repo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReactionInput"
+      responses:
+        "200":
+          description: Updated reactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReactionSummary"
+
+  /repos/{id}/reactions/{type}:
+    delete:
+      operationId: removeReaction
+      tags: [repos]
+      summary: Remove reaction from a repo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: type
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [helpful, fire, bookmark]
+      responses:
+        "200":
+          description: Updated reactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReactionSummary"
+
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [groups]
+      summary: List study groups
+      parameters:
+        - name: branch
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudyGroup"
+    post:
+      operationId: createGroup
+      tags: [groups]
+      summary: Create a study group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyGroupInput"
+      responses:
+        "201":
+          description: Created group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyGroup"
+
+  /groups/{id}/join:
+    post:
+      operationId: joinGroup
+      tags: [groups]
+      summary: Join a study group via invite code
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupInviteCode"
+      responses:
+        "200":
+          description: Joined group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyGroup"
+
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get user notifications
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationItem"
+
+  /notifications/read:
+    post:
+      operationId: markNotificationsRead
+      tags: [notifications]
+      summary: Mark notifications as read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationReadRequest"
+      responses:
+        "200":
+          description: Updated
+
+  /users/me/card:
+    get:
+      operationId: getShareableCard
+      tags: [users]
+      summary: Get shareable contribution card data
+      responses:
+        "200":
+          description: Card data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareableCard"
+
 components:
   schemas:
     HealthStatus:
@@ -714,3 +901,147 @@ components:
           type: string
         createdAt:
           type: string
+
+    Subject:
+      type: object
+      required: [id, code, name, branch]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        branch:
+          type: string
+        semester:
+          type: ["integer", "null"]
+        credits:
+          type: ["integer", "null"]
+
+    ReactionInput:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [helpful, fire, bookmark]
+
+    ReactionSummary:
+      type: object
+      required: [helpful, fire, bookmark, myReactions]
+      properties:
+        helpful:
+          type: integer
+        fire:
+          type: integer
+        bookmark:
+          type: integer
+        myReactions:
+          type: array
+          items:
+            type: string
+
+    StudyGroup:
+      type: object
+      required: [id, name, isPrivate, ownerId, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        branch:
+          type: ["string", "null"]
+        semester:
+          type: ["integer", "null"]
+        isPrivate:
+          type: boolean
+        inviteCode:
+          type: ["string", "null"]
+        ownerId:
+          type: integer
+        memberCount:
+          type: integer
+        createdAt:
+          type: string
+
+    GroupInviteCode:
+      type: object
+      properties:
+        inviteCode:
+          type: string
+
+    NotificationReadRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+
+    StudyGroupInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        branch:
+          type: string
+        semester:
+          type: integer
+        isPrivate:
+          type: boolean
+
+    NotificationItem:
+      type: object
+      required: [id, userId, type, title, message, isRead, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [star, comment, group_invite, weekly_digest]
+        title:
+          type: string
+        message:
+          type: string
+        link:
+          type: ["string", "null"]
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+
+    ShareableCard:
+      type: object
+      required: [userId, username, displayName, totalContributions, currentStreak, longestStreak, topRepos]
+      properties:
+        userId:
+          type: integer
+        username:
+          type: string
+        displayName:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+        branch:
+          type: ["string", "null"]
+        batchYear:
+          type: ["integer", "null"]
+        totalContributions:
+          type: integer
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        topRepos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Repo"
