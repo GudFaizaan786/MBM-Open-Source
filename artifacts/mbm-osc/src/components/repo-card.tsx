@@ -50,9 +50,9 @@ export function RepoCard({ repo }: { repo: Repo }) {
             </div>
             <RepoBadge type={repo.type} />
           </div>
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             className={`shrink-0 -mr-2 -mt-2 ${repo.isStarredByMe ? 'text-yellow-500' : 'text-muted-foreground hover:text-yellow-500'}`}
             onClick={toggleStar}
           >

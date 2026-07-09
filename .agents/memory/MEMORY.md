@@ -1,0 +1,3 @@
+- [Orval inline-body conflict](orval-inline-body-conflict.md) — Orval v8 generates duplicate TS names for inline anonymous request bodies; always use named $ref schemas.
+- [Reaction summary endpoint](reaction-summary-endpoint.md) — GET /repos/:id/reactions/summary is a custom non-spec endpoint; repo-detail fetches it via raw useQuery, not a generated hook.
+- [Notification boolean query param](notification-bool-param.md) — useGetNotifications accepts `unreadOnly: boolean`, server checks `req.query.unreadOnly === "true"` (Express serializes boolean true → string "true" in URL).

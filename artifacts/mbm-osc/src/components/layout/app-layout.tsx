@@ -1,10 +1,11 @@
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
-import { useGetMe } from "@workspace/api-client-react";
-import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, Menu, User } from "lucide-react";
+import { useGetMe, useGetNotifications } from "@workspace/api-client-react";
+import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, Menu, User, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -12,24 +13,36 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { signOut } = useClerk();
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
   const { data: me } = useGetMe();
+  const { data: notifications } = useGetNotifications({ unreadOnly: true });
 
   const profileUsername = me?.username ?? null;
+  const unreadCount = notifications?.length ?? 0;
 
   const navigation = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Explore", href: "/explore", icon: Compass },
     { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
+    { name: "Study Groups", href: "/groups", icon: Users, badge: unreadCount > 0 ? unreadCount : undefined },
   ];
 
   const NavLinks = () => (
     <>
       <div className="space-y-1">
         {navigation.map((item) => {
-          const isActive = location === item.href;
+          const isActive = location === item.href || location.startsWith(item.href + "/");
           return (
-            <Link key={item.name} href={item.href} className={`flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${isActive ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
-              <item.icon className="h-4 w-4" />
-              {item.name}
+            <Link
+              key={item.name}
+              href={item.href}
+              className={`flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${isActive ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
+            >
+              <item.icon className="h-4 w-4 shrink-0" />
+              <span className="flex-1">{item.name}</span>
+              {item.badge !== undefined && (
+                <Badge className="h-4 min-w-4 px-1 text-[10px] leading-none bg-primary text-primary-foreground">
+                  {item.badge > 99 ? "99+" : item.badge}
+                </Badge>
+              )}
             </Link>
           );
         })}

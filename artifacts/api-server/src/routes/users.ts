@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, gt, sql } from "drizzle-orm";
 import { db, usersTable, reposTable, starsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
 
@@ -227,6 +227,44 @@ router.get("/:username/contributions", async (req: any, res: any) => {
     });
   } catch (err) {
     req.log.error({ err }, "getUserContributions error");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/me/card", requireAuth, async (req: any, res: any) => {
+  try {
+    const user = await getOrCreateUser(req.clerkUserId);
+
+    const higherRankCount = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(usersTable)
+      .where(gt(usersTable.totalContributions, user.totalContributions));
+    const rank = Number(higherRankCount[0]?.count ?? 0) + 1;
+
+    const repos = await db.select().from(reposTable).where(eq(reposTable.ownerId, user.id));
+    const subjectCounts: Record<string, number> = {};
+    for (const r of repos) {
+      if (r.subject) subjectCounts[r.subject] = (subjectCounts[r.subject] || 0) + 1;
+    }
+    const topSubjects = Object.entries(subjectCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([s]) => s);
+
+    res.json({
+      username: user.username,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+      branch: user.branch,
+      year: user.year,
+      totalContributions: user.totalContributions,
+      currentStreak: user.currentStreak,
+      longestStreak: user.longestStreak,
+      rank,
+      topSubjects,
+    });
+  } catch (err) {
+    req.log.error({ err }, "getShareableCard error");
     res.status(500).json({ error: "Internal server error" });
   }
 });

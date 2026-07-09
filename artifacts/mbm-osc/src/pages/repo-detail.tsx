@@ -19,7 +19,7 @@ import { formatDistanceToNow } from "date-fns";
 import {
   FileText, FileCode, FileImage, File as FileIcon,
   Star, GitCommit, Upload, Clock, Lock, Globe,
-  Download, ChevronRight,
+  Download, ChevronRight, Eye,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRef, useState, useCallback } from "react";
@@ -29,6 +29,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { ReactionBar } from "@/components/reaction-bar";
+import { FilePreview } from "@/components/file-preview";
+import { useQuery } from "@tanstack/react-query";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -68,10 +71,16 @@ function readFileAsText(file: File): Promise<string> {
 function readFileAsBase64(file: File): Promise<string> {
   return new Promise((res, rej) => {
     const r = new FileReader();
-    r.onload = () => res(r.result as string); // returns data:...;base64,xxx
+    r.onload = () => res(r.result as string);
     r.onerror = rej;
     r.readAsDataURL(file);
   });
+}
+
+async function fetchReactionSummary(repoId: number) {
+  const res = await fetch(`/api/repos/${repoId}/reactions/summary`);
+  if (!res.ok) return { helpful: 0, fire: 0, bookmark: 0, myReactions: [] };
+  return res.json();
 }
 
 // ─── component ──────────────────────────────────────────────────────────────
@@ -88,11 +97,22 @@ export default function RepoDetail() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: files, isLoading: loadingFiles } = useListFiles(repoId, { query: { enabled: !!repoId } as any });
 
+  // Reaction summary — fetched from a lightweight endpoint
+  const { data: reactionSummary } = useQuery({
+    queryKey: ["reactions", repoId],
+    queryFn: () => fetchReactionSummary(repoId),
+    enabled: !!repoId,
+  });
+
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [overrideName, setOverrideName] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // File preview state
+  const [previewFile, setPreviewFile] = useState<typeof files extends Array<infer T> ? T : any | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const uploadFile = useUploadFile({
     mutation: {
@@ -183,6 +203,11 @@ export default function RepoDetail() {
       a.click();
       URL.revokeObjectURL(url);
     }
+  };
+
+  const handlePreview = (file: any) => {
+    setPreviewFile(file);
+    setIsPreviewOpen(true);
   };
 
   // ── loading / error states ────────────────────────────────────────────────
@@ -289,6 +314,15 @@ export default function RepoDetail() {
                 </span>
               ))}
             </div>
+          )}
+
+          {/* Reactions */}
+          {me && reactionSummary && (
+            <ReactionBar
+              repoId={repoId}
+              summary={reactionSummary}
+              className="mt-1"
+            />
           )}
         </div>
 
@@ -411,15 +445,25 @@ export default function RepoDetail() {
                         key={file.id}
                         className="flex items-center justify-between px-4 py-3 hover:bg-muted/40 transition-colors group"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <button
+                          className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                          onClick={() => handlePreview(file)}
+                        >
                           {getFileIcon(file.name)}
-                          <span className="font-medium text-sm truncate">{file.name}</span>
-                        </div>
+                          <span className="font-medium text-sm truncate hover:text-primary transition-colors">{file.name}</span>
+                        </button>
                         <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0 ml-4">
                           <span className="hidden sm:block">
                             {formatDistanceToNow(new Date(file.createdAt), { addSuffix: true })}
                           </span>
                           <span className="w-14 text-right">{formatBytes(file.size)}</span>
+                          <button
+                            onClick={() => handlePreview(file)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity hover:text-primary"
+                            title="Preview"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
                           <button
                             onClick={() => handleDownload(file)}
                             className="opacity-0 group-hover:opacity-100 transition-opacity hover:text-primary"
@@ -500,6 +544,19 @@ export default function RepoDetail() {
           </div>
         </div>
       </div>
+
+      {/* File Preview Dialog */}
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              {previewFile && getFileIcon(previewFile.name)}
+              {previewFile?.name}
+            </DialogTitle>
+          </DialogHeader>
+          {previewFile && <FilePreview file={previewFile} />}
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

@@ -17,6 +17,9 @@ import RepoDetail from "@/pages/repo-detail";
 import UserProfile from "@/pages/user-profile";
 import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
+import Groups from "@/pages/groups";
+import GroupDetail from "@/pages/group-detail";
+import SubjectPage from "@/pages/subject";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -200,7 +203,7 @@ function ClerkProviderWithRoutes() {
             <Route path="/" component={HomeRedirect} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
-            
+
             <Route path="/dashboard"><ProtectedRoute component={Dashboard} /></Route>
             <Route path="/explore"><ProtectedRoute component={Explore} /></Route>
             <Route path="/leaderboard"><ProtectedRoute component={Leaderboard} /></Route>
@@ -208,7 +211,10 @@ function ClerkProviderWithRoutes() {
             <Route path="/repo/:id"><ProtectedRoute component={RepoDetail} /></Route>
             <Route path="/u/:username"><UserProfile /></Route>
             <Route path="/settings"><ProtectedRoute component={Settings} /></Route>
-            
+            <Route path="/groups"><ProtectedRoute component={Groups} /></Route>
+            <Route path="/groups/:id"><ProtectedRoute component={GroupDetail} /></Route>
+            <Route path="/subject/:code"><SubjectPage /></Route>
+
             <Route component={NotFound} />
           </Switch>
           <Toaster />
