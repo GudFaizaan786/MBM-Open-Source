@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { eq, desc, ilike, and, or, sql } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 import { db, reposTable, usersTable, starsTable, repoFilesTable, contributionsTable, activityTable } from "@workspace/db";
 import { requireAuth, getOrCreateUser } from "./users";
 
@@ -41,7 +41,7 @@ router.get("/", async (req: any, res: any) => {
     if (subject) conditions.push(eq(reposTable.subject, subject));
     if (search) {
       conditions.push(
-        or(ilike(reposTable.name, `%${search}%`), ilike(reposTable.description, `%${search}%`))!
+        sql`to_tsvector('english', ${reposTable.name} || ' ' || COALESCE(${reposTable.description}, '') || ' ' || COALESCE(${reposTable.subject}, '')) @@ plainto_tsquery('english', ${search})`
       );
     }
 

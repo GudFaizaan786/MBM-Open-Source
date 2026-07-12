@@ -615,6 +615,12 @@ components:
           type: integer
         longestStreak:
           type: integer
+        batchYear:
+          type: ["integer", "null"]
+        section:
+          type: ["string", "null"]
+        emailVerified:
+          type: boolean
         createdAt:
           type: string
 
@@ -642,6 +648,12 @@ components:
           type: integer
         longestStreak:
           type: integer
+        batchYear:
+          type: ["integer", "null"]
+        section:
+          type: ["string", "null"]
+        emailVerified:
+          type: boolean
         createdAt:
           type: string
         repos:

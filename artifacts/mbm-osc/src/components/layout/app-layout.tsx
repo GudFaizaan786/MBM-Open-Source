@@ -1,12 +1,12 @@
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import { useGetMe, useGetNotifications } from "@workspace/api-client-react";
-import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, Menu, User, Users, Share2 } from "lucide-react";
+import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, User, Users, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { NotificationBell } from "@/components/notification-bell";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -104,31 +104,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
-      {/* Mobile Header */}
+      {/* Mobile Header — logo + notification bell only; bottom nav handles navigation */}
       <div className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card">
         <div className="flex items-center gap-2">
           <Code2 className="h-6 w-6 text-primary" />
           <span className="font-bold tracking-tight">MBM OSC</span>
         </div>
-        <div className="flex items-center gap-1">
-          <NotificationBell />
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon"><Menu className="h-5 w-5" /></Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-0 bg-sidebar border-r-border flex flex-col">
-              <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-              <div className="p-4 border-b border-border flex items-center gap-2">
-                <Code2 className="h-6 w-6 text-primary" />
-                <span className="font-bold tracking-tight text-sidebar-foreground">MBM OSC</span>
-              </div>
-              <div className="flex-1 overflow-y-auto py-4 px-3">
-                <NavLinks />
-              </div>
-              <UserFooter />
-            </SheetContent>
-          </Sheet>
-        </div>
+        <NotificationBell />
       </div>
 
       {/* Desktop Sidebar */}
@@ -146,13 +128,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <div className="flex-1 md:ml-64 flex flex-col min-h-screen">
-        <main className="flex-1 p-4 md:p-8">
+        <main className="flex-1 p-4 md:p-8 pb-24 md:pb-8">
           {children}
         </main>
-        <footer className="py-6 text-center text-sm text-muted-foreground border-t border-border">
+        <footer className="py-6 text-center text-sm text-muted-foreground border-t border-border hidden md:block">
           Built with passion for MBM by Studium Devs
         </footer>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav />
     </div>
   );
 }

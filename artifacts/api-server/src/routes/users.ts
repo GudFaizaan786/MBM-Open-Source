@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
 import { eq, desc, gt, sql } from "drizzle-orm";
-import { db, usersTable, reposTable, starsTable } from "@workspace/db";
+import { db, usersTable, reposTable, starsTable, reactionsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
 
 const router = Router();
@@ -133,6 +133,9 @@ router.get("/:username", async (req: any, res: any) => {
       totalContributions: user.totalContributions,
       currentStreak: user.currentStreak,
       longestStreak: user.longestStreak,
+      batchYear: user.batchYear,
+      section: user.section,
+      emailVerified: user.emailVerified,
       createdAt: user.createdAt.toISOString(),
       repos: repos.map((r) => ({
         id: r.id,
@@ -291,6 +294,31 @@ router.get("/me/card", requireAuth, async (req: any, res: any) => {
     });
   } catch (err) {
     req.log.error({ err }, "getShareableCard error");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/:username/stats", async (req: any, res: any) => {
+  try {
+    const { username } = req.params;
+    const user = await db.query.usersTable.findFirst({ where: eq(usersTable.username, username) });
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const repos = await db.select({ id: reposTable.id }).from(reposTable).where(eq(reposTable.ownerId, user.id));
+    const repoIds = repos.map((r) => r.id);
+
+    let helpfulCount = 0;
+    if (repoIds.length > 0) {
+      const result = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(reactionsTable)
+        .where(sql`${reactionsTable.repoId} = ANY(ARRAY[${sql.join(repoIds.map((id) => sql`${id}`), sql`, `)}]) AND ${reactionsTable.type} = 'helpful'`);
+      helpfulCount = Number(result[0]?.count ?? 0);
+    }
+
+    res.json({ helpfulCount });
+  } catch (err) {
+    req.log.error({ err }, "getUserStats error");
     res.status(500).json({ error: "Internal server error" });
   }
 });

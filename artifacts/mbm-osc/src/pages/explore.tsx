@@ -4,16 +4,20 @@ import { RepoCard } from "@/components/repo-card";
 import { SubjectFilter } from "@/components/subject-filter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { Search, FilterX, Tag } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Search, FilterX, Tag, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/use-debounce";
+
+const PAGE_SIZE = 20;
 
 export default function Explore() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
   const [type, setType] = useState<RepoType | undefined>(undefined);
   const [subject, setSubject] = useState<string | undefined>(undefined);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const { data: me } = useGetMe();
 
@@ -23,6 +27,27 @@ export default function Explore() {
     subject,
   });
 
+  // Reset visible count when filters change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [debouncedSearch, type, subject]);
+
+  // Sentinel observer — reveal more items as user scrolls down
+  useEffect(() => {
+    if (!repos || repos.length <= PAGE_SIZE) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setVisibleCount((c) => Math.min(c + PAGE_SIZE, repos.length));
+        }
+      },
+      { threshold: 0.1, rootMargin: "200px" }
+    );
+    const el = sentinelRef.current;
+    if (el) observer.observe(el);
+    return () => observer.disconnect();
+  }, [repos]);
+
   const types: { value: RepoType; label: string; color: string }[] = [
     { value: RepoType.assignment, label: "Assignments", color: "text-blue-500 border-blue-500/30 hover:bg-blue-500/10" },
     { value: RepoType.note, label: "Notes", color: "text-green-500 border-green-500/30 hover:bg-green-500/10" },
@@ -31,6 +56,8 @@ export default function Explore() {
   ];
 
   const hasFilters = !!(search || type || subject);
+  const visibleRepos = repos?.slice(0, visibleCount) ?? [];
+  const hasMore = !!repos && visibleCount < repos.length;
 
   return (
     <AppLayout>
@@ -128,12 +155,18 @@ export default function Explore() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-40 w-full" />)}
             </div>
-          ) : repos && repos.length > 0 ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {repos.map(repo => (
-                <RepoCard key={repo.id} repo={repo} />
-              ))}
-            </div>
+          ) : visibleRepos.length > 0 ? (
+            <>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {visibleRepos.map(repo => (
+                  <RepoCard key={repo.id} repo={repo} />
+                ))}
+              </div>
+              {/* Sentinel for incremental reveal */}
+              <div ref={sentinelRef} className="h-8 flex items-center justify-center mt-4">
+                {hasMore && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              </div>
+            </>
           ) : (
             <div className="text-center py-20 bg-card border border-border rounded-lg">
               <Search className="h-10 w-10 text-muted-foreground mx-auto mb-4" />

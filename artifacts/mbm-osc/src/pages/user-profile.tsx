@@ -10,18 +10,39 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ContributionGraph } from "@/components/contribution-graph";
 import { RepoCard } from "@/components/repo-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, Calendar, GitCommit, Pencil, Flame, Award, Share2 } from "lucide-react";
+import {
+  Building2, Calendar, GitCommit, Pencil, Flame, Award,
+  Share2, CheckCircle2, Star, Folder, ThumbsUp,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { ShareableCard } from "@/components/shareable-card";
+import { useState } from "react";
+import { RepoType } from "@workspace/api-client-react";
 
-async function fetchCardData(username: string) {
+async function fetchCardData(_username: string) {
   const res = await fetch("/api/users/me/card");
   if (!res.ok) return null;
   return res.json();
 }
+
+async function fetchUserStats(username: string) {
+  const res = await fetch(`/api/users/${username}/stats`);
+  if (!res.ok) return { helpfulCount: 0 };
+  return res.json();
+}
+
+type TabKey = "all" | RepoType;
+
+const REPO_TABS: { key: TabKey; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: RepoType.assignment, label: "Assignments" },
+  { key: RepoType.note, label: "Notes" },
+  { key: RepoType.project, label: "Projects" },
+  { key: RepoType.skill, label: "Skills" },
+];
 
 export default function UserProfile() {
   const { username } = useParams<{ username: string }>();
@@ -29,6 +50,7 @@ export default function UserProfile() {
   const search = useSearch();
   const showCard = new URLSearchParams(search).get("card") === "true";
   const [, navigate] = useLocation();
+  const [activeTab, setActiveTab] = useState<TabKey>("all");
 
   const { data: me, isLoading: loadingMe } = useGetMe();
 
@@ -48,6 +70,34 @@ export default function UserProfile() {
     queryFn: () => fetchCardData(safeUsername),
     enabled: isOwnProfile && showCard,
   });
+
+  const { data: userStats } = useQuery({
+    queryKey: ["user-stats", safeUsername],
+    queryFn: () => fetchUserStats(safeUsername),
+    enabled: !!safeUsername && !isBadUsername,
+  });
+
+  // Derived stats
+  const starsReceived = repos?.reduce((sum, r) => sum + (r.starCount ?? 0), 0) ?? 0;
+  const helpfulCount = userStats?.helpfulCount ?? 0;
+
+  // Top 3 subjects from user's repos
+  const subjectCounts: Record<string, number> = {};
+  repos?.forEach((r) => {
+    if (r.subject) subjectCounts[r.subject] = (subjectCounts[r.subject] || 0) + 1;
+  });
+  const topSubjects = Object.entries(subjectCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([s]) => s);
+
+  // Filtered repos by tab
+  const filteredRepos = activeTab === "all"
+    ? (repos ?? [])
+    : (repos ?? []).filter((r) => r.type === activeTab);
+
+  const tabCount = (key: TabKey) =>
+    key === "all" ? (repos?.length ?? 0) : (repos?.filter((r) => r.type === key).length ?? 0);
 
   if (isBadUsername) {
     if (loadingMe) {
@@ -155,7 +205,7 @@ export default function UserProfile() {
                 <Link href="/card">
                   <Button variant="outline" size="sm" className="gap-2">
                     <Share2 className="h-3.5 w-3.5" />
-                    My Card
+                    Share Card
                   </Button>
                 </Link>
               </div>
@@ -165,7 +215,7 @@ export default function UserProfile() {
               <p className="text-foreground leading-relaxed text-center md:text-left text-sm">{user.bio}</p>
             )}
 
-            {/* Stats badges */}
+            {/* Contribution & streak badges */}
             <div className="flex flex-wrap gap-2 justify-center md:justify-start pt-1">
               <Badge variant="secondary" className="gap-1.5 text-xs">
                 <GitCommit className="h-3 w-3 text-primary" />
@@ -185,6 +235,49 @@ export default function UserProfile() {
               )}
             </div>
 
+            {/* 12A — Batch, section, verified, subject expertise badges */}
+            <div className="flex flex-wrap gap-2 justify-center md:justify-start">
+              {user.batchYear && (
+                <Badge variant="outline" className="gap-1.5 text-xs">
+                  <Calendar className="h-3 w-3" />
+                  Batch of {user.batchYear}
+                </Badge>
+              )}
+              {user.section && (
+                <Badge variant="outline" className="gap-1.5 text-xs">
+                  Section {user.section}
+                </Badge>
+              )}
+              {user.emailVerified && (
+                <Badge variant="outline" className="gap-1.5 text-xs border-green-500/40 text-green-600 dark:text-green-400">
+                  <CheckCircle2 className="h-3 w-3" />
+                  MBM Verified
+                </Badge>
+              )}
+            </div>
+
+            {/* Subject expertise */}
+            {topSubjects.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider text-center md:text-left">Top Subjects</p>
+                <div className="flex flex-wrap gap-1.5 justify-center md:justify-start">
+                  {topSubjects.map((s) => (
+                    <span key={s} className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-mono font-medium">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Helpful count */}
+            {helpfulCount > 0 && (
+              <p className="text-sm text-muted-foreground text-center md:text-left flex items-center gap-1.5 justify-center md:justify-start">
+                <ThumbsUp className="h-3.5 w-3.5 text-primary" />
+                helped <span className="font-semibold text-foreground">{helpfulCount}</span> students
+              </p>
+            )}
+
             <div className="flex flex-col gap-2 text-sm text-muted-foreground pt-2 border-t border-border">
               {user.branch && (
                 <div className="flex items-center gap-2">
@@ -201,7 +294,7 @@ export default function UserProfile() {
             </div>
           </div>
 
-          {/* Right column — contribution graph */}
+          {/* Right column — contribution graph + stats cards */}
           <div className="w-full md:w-2/3 space-y-6">
             <div>
               <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -214,10 +307,42 @@ export default function UserProfile() {
                 <ContributionGraph data={contributions} />
               )}
             </div>
+
+            {/* 12C — Stats cards 2x2 on mobile, 4x1 on desktop */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <Card className="bg-card border-border">
+                <CardContent className="p-4 flex flex-col items-center text-center gap-1">
+                  <Folder className="h-5 w-5 text-primary mb-1" />
+                  <p className="text-2xl font-bold">{repos?.length ?? 0}</p>
+                  <p className="text-xs text-muted-foreground">Repos Created</p>
+                </CardContent>
+              </Card>
+              <Card className="bg-card border-border">
+                <CardContent className="p-4 flex flex-col items-center text-center gap-1">
+                  <Star className="h-5 w-5 text-yellow-400 mb-1" />
+                  <p className="text-2xl font-bold">{starsReceived}</p>
+                  <p className="text-xs text-muted-foreground">Stars Received</p>
+                </CardContent>
+              </Card>
+              <Card className="bg-card border-border">
+                <CardContent className="p-4 flex flex-col items-center text-center gap-1">
+                  <ThumbsUp className="h-5 w-5 text-green-400 mb-1" />
+                  <p className="text-2xl font-bold">{helpfulCount}</p>
+                  <p className="text-xs text-muted-foreground">Students Helped</p>
+                </CardContent>
+              </Card>
+              <Card className="bg-card border-border">
+                <CardContent className="p-4 flex flex-col items-center text-center gap-1">
+                  <Flame className="h-5 w-5 text-orange-400 mb-1" />
+                  <p className="text-2xl font-bold">{user.longestStreak ?? 0}</p>
+                  <p className="text-xs text-muted-foreground">Longest Streak</p>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
 
-        {/* Repositories */}
+        {/* 12B + Repositories section */}
         <div className="space-y-4 pt-8 border-t border-border">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold">
@@ -235,24 +360,56 @@ export default function UserProfile() {
             )}
           </div>
 
+          {/* 12B — Tab filters */}
+          {repos && repos.length > 0 && (
+            <div className="flex flex-wrap gap-2 border-b border-border pb-2">
+              {REPO_TABS.map((tab) => {
+                const count = tabCount(tab.key);
+                const isActive = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`px-3 py-1.5 text-sm rounded-md transition-colors font-medium flex items-center gap-1.5 ${
+                      isActive
+                        ? "bg-primary/10 text-primary border border-primary/30"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted border border-transparent"
+                    }`}
+                  >
+                    {tab.label}
+                    <span className={`text-xs px-1.5 py-0.5 rounded-full ${isActive ? "bg-primary/20" : "bg-muted"}`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {loadingRepos ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-40 w-full" />)}
             </div>
-          ) : repos && repos.length > 0 ? (
+          ) : filteredRepos.length > 0 ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {repos.map(repo => (
+              {filteredRepos.map(repo => (
                 <RepoCard key={repo.id} repo={repo} />
               ))}
             </div>
           ) : (
             <Card className="bg-card border-border border-dashed">
               <CardContent className="py-12 text-center text-muted-foreground space-y-3">
-                <p>@{user.username} hasn't created any repositories yet.</p>
-                {isOwnProfile && (
-                  <Link href="/new-repo">
-                    <Button variant="outline" size="sm">Create your first repository</Button>
-                  </Link>
+                {activeTab === "all" ? (
+                  <>
+                    <p>@{user.username} hasn't created any repositories yet.</p>
+                    {isOwnProfile && (
+                      <Link href="/new-repo">
+                        <Button variant="outline" size="sm">Create your first repository</Button>
+                      </Link>
+                    )}
+                  </>
+                ) : (
+                  <p>No {activeTab} repositories yet.</p>
                 )}
               </CardContent>
             </Card>

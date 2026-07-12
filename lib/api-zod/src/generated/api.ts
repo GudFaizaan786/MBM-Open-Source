@@ -31,6 +31,9 @@ export const GetMeResponse = zod.object({
   "totalContributions": zod.number().optional(),
   "currentStreak": zod.number().optional(),
   "longestStreak": zod.number().optional(),
+  "batchYear": zod.number().nullish(),
+  "section": zod.string().nullish(),
+  "emailVerified": zod.boolean().optional(),
   "createdAt": zod.string()
 })
 
@@ -62,6 +65,9 @@ export const UpdateMeResponse = zod.object({
   "totalContributions": zod.number().optional(),
   "currentStreak": zod.number().optional(),
   "longestStreak": zod.number().optional(),
+  "batchYear": zod.number().nullish(),
+  "section": zod.string().nullish(),
+  "emailVerified": zod.boolean().optional(),
   "createdAt": zod.string()
 })
 
@@ -84,6 +90,9 @@ export const GetUserByUsernameResponse = zod.object({
   "totalContributions": zod.number(),
   "currentStreak": zod.number(),
   "longestStreak": zod.number(),
+  "batchYear": zod.number().nullish(),
+  "section": zod.string().nullish(),
+  "emailVerified": zod.boolean().optional(),
   "createdAt": zod.string(),
   "repos": zod.array(zod.object({
   "id": zod.number(),

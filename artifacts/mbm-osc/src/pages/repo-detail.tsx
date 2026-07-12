@@ -136,12 +136,42 @@ export default function RepoDetail() {
 
   const starMutation = useStarRepo({
     mutation: {
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetRepoQueryKey(repoId) }),
+      onMutate: async () => {
+        await queryClient.cancelQueries({ queryKey: getGetRepoQueryKey(repoId) });
+        const previous = queryClient.getQueryData(getGetRepoQueryKey(repoId));
+        queryClient.setQueryData(getGetRepoQueryKey(repoId), (old: any) => ({
+          ...old,
+          isStarredByMe: true,
+          starCount: (old?.starCount ?? 0) + 1,
+        }));
+        return { previous };
+      },
+      onError: (_err: any, _vars: any, context: any) => {
+        queryClient.setQueryData(getGetRepoQueryKey(repoId), context?.previous);
+      },
+      onSettled: () => {
+        queryClient.invalidateQueries({ queryKey: getGetRepoQueryKey(repoId) });
+      },
     },
   });
   const unstarMutation = useUnstarRepo({
     mutation: {
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetRepoQueryKey(repoId) }),
+      onMutate: async () => {
+        await queryClient.cancelQueries({ queryKey: getGetRepoQueryKey(repoId) });
+        const previous = queryClient.getQueryData(getGetRepoQueryKey(repoId));
+        queryClient.setQueryData(getGetRepoQueryKey(repoId), (old: any) => ({
+          ...old,
+          isStarredByMe: false,
+          starCount: Math.max((old?.starCount ?? 1) - 1, 0),
+        }));
+        return { previous };
+      },
+      onError: (_err: any, _vars: any, context: any) => {
+        queryClient.setQueryData(getGetRepoQueryKey(repoId), context?.previous);
+      },
+      onSettled: () => {
+        queryClient.invalidateQueries({ queryKey: getGetRepoQueryKey(repoId) });
+      },
     },
   });
 
