@@ -59,12 +59,33 @@ router.get("/me", requireAuth, async (req: any, res: any) => {
 router.patch("/me", requireAuth, async (req: any, res: any) => {
   try {
     const user = await getOrCreateUser(req.clerkUserId);
-    const { username, displayName, bio, branch, year } = req.body;
+    const { username, displayName, bio, branch, year, batchYear, section, collegeEmail, shareableCardEnabled } = req.body;
+
+    if (collegeEmail) {
+      if (!collegeEmail.endsWith("@mbm.ac.in") && !collegeEmail.endsWith("@mits.ac.in")) {
+        return res.status(400).json({ error: "College email must end in @mbm.ac.in or @mits.ac.in" });
+      }
+    }
+
+    const emailChanged = collegeEmail !== undefined && collegeEmail !== user.collegeEmail;
+
     const [updated] = await db
       .update(usersTable)
-      .set({ username, displayName, bio, branch, year, updatedAt: new Date() })
+      .set({
+        username,
+        displayName,
+        bio,
+        branch,
+        year,
+        ...(batchYear !== undefined ? { batchYear } : {}),
+        ...(section !== undefined ? { section } : {}),
+        ...(collegeEmail !== undefined ? { collegeEmail, ...(emailChanged ? { emailVerified: false } : {}) } : {}),
+        ...(shareableCardEnabled !== undefined ? { shareableCardEnabled } : {}),
+        updatedAt: new Date(),
+      })
       .where(eq(usersTable.id, user.id))
       .returning();
+
     res.json({
       id: updated.id,
       clerkId: updated.clerkId,
@@ -74,6 +95,11 @@ router.patch("/me", requireAuth, async (req: any, res: any) => {
       avatarUrl: updated.avatarUrl,
       branch: updated.branch,
       year: updated.year,
+      batchYear: updated.batchYear,
+      section: updated.section,
+      collegeEmail: updated.collegeEmail,
+      emailVerified: updated.emailVerified,
+      shareableCardEnabled: updated.shareableCardEnabled,
       totalContributions: updated.totalContributions,
       currentStreak: updated.currentStreak,
       longestStreak: updated.longestStreak,

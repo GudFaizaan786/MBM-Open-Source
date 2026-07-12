@@ -136,6 +136,22 @@ router.post("/:id/join", requireAuth, async (req: any, res: any) => {
 
     await db.insert(groupMembersTable).values({ groupId, userId: me.id, role: "member" });
 
+    if (group.ownerId !== me.id) {
+      const newCountRow = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(groupMembersTable)
+        .where(eq(groupMembersTable.groupId, groupId));
+      const newCount = Number(newCountRow[0]?.count ?? 0);
+      const { notificationsTable } = await import("@workspace/db");
+      await db.insert(notificationsTable).values({
+        userId: group.ownerId,
+        type: "group_join",
+        title: `${me.displayName} joined your group`,
+        message: `"${group.name}" now has ${newCount} member${newCount !== 1 ? "s" : ""}`,
+        link: `/groups/${group.id}`,
+      });
+    }
+
     res.json(await enrichGroup(group, me.id));
   } catch (err) {
     req.log.error({ err }, "joinGroup error");

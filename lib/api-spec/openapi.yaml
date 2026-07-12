@@ -662,6 +662,14 @@ components:
           type: string
         year:
           type: string
+        batchYear:
+          type: ["integer", "null"]
+        section:
+          type: ["string", "null"]
+        collegeEmail:
+          type: ["string", "null"]
+        shareableCardEnabled:
+          type: boolean
 
     Repo:
       type: object

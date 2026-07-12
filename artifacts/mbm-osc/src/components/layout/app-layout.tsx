@@ -1,11 +1,12 @@
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import { useGetMe, useGetNotifications } from "@workspace/api-client-react";
-import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, Menu, User, Users } from "lucide-react";
+import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, Menu, User, Users, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { NotificationBell } from "@/components/notification-bell";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -85,6 +86,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             Profile
           </span>
         )}
+        <Link href="/card" className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+          <Share2 className="h-4 w-4" />
+          <span className="flex-1">My Card</span>
+        </Link>
         <Link href="/settings" className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
           <Settings className="h-4 w-4" />
           Settings
@@ -105,29 +110,33 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <Code2 className="h-6 w-6 text-primary" />
           <span className="font-bold tracking-tight">MBM OSC</span>
         </div>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon"><Menu className="h-5 w-5" /></Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0 bg-sidebar border-r-border flex flex-col">
-            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-            <div className="p-4 border-b border-border flex items-center gap-2">
-              <Code2 className="h-6 w-6 text-primary" />
-              <span className="font-bold tracking-tight text-sidebar-foreground">MBM OSC</span>
-            </div>
-            <div className="flex-1 overflow-y-auto py-4 px-3">
-              <NavLinks />
-            </div>
-            <UserFooter />
-          </SheetContent>
-        </Sheet>
+        <div className="flex items-center gap-1">
+          <NotificationBell />
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon"><Menu className="h-5 w-5" /></Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 p-0 bg-sidebar border-r-border flex flex-col">
+              <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+              <div className="p-4 border-b border-border flex items-center gap-2">
+                <Code2 className="h-6 w-6 text-primary" />
+                <span className="font-bold tracking-tight text-sidebar-foreground">MBM OSC</span>
+              </div>
+              <div className="flex-1 overflow-y-auto py-4 px-3">
+                <NavLinks />
+              </div>
+              <UserFooter />
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
 
       {/* Desktop Sidebar */}
       <div className="hidden md:flex w-64 flex-col fixed inset-y-0 left-0 border-r border-border bg-sidebar z-10">
         <div className="h-16 flex items-center gap-2 px-6 border-b border-border">
           <Code2 className="h-6 w-6 text-primary" />
-          <span className="font-bold text-lg tracking-tight text-sidebar-foreground">MBM OSC</span>
+          <span className="font-bold text-lg tracking-tight text-sidebar-foreground flex-1">MBM OSC</span>
+          <NotificationBell />
         </div>
         <div className="flex-1 overflow-y-auto py-6 px-3">
           <NavLinks />

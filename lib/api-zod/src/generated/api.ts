@@ -43,7 +43,11 @@ export const UpdateMeBody = zod.object({
   "displayName": zod.string().optional(),
   "bio": zod.string().optional(),
   "branch": zod.string().optional(),
-  "year": zod.string().optional()
+  "year": zod.string().optional(),
+  "batchYear": zod.number().nullish(),
+  "section": zod.string().nullish(),
+  "collegeEmail": zod.string().nullish(),
+  "shareableCardEnabled": zod.boolean().optional()
 })
 
 export const UpdateMeResponse = zod.object({

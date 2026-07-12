@@ -180,6 +180,18 @@ router.post("/:id/star", requireAuth, async (req: any, res: any) => {
       await db.insert(starsTable).values({ userId: me.id, repoId: id });
       await db.update(reposTable).set({ starCount: sql`${reposTable.starCount} + 1` }).where(eq(reposTable.id, id));
       await db.insert(activityTable).values({ type: "star", userId: me.id, repoId: id });
+
+      const repo = await db.query.reposTable.findFirst({ where: eq(reposTable.id, id) });
+      if (repo && repo.ownerId !== me.id) {
+        const { notificationsTable } = await import("@workspace/db");
+        await db.insert(notificationsTable).values({
+          userId: repo.ownerId,
+          type: "star",
+          title: `${me.displayName} starred your repo`,
+          message: `Your repository "${repo.name}" was starred`,
+          link: `/repo/${repo.id}`,
+        });
+      }
     }
 
     const repo = await db.query.reposTable.findFirst({ where: eq(reposTable.id, id) });

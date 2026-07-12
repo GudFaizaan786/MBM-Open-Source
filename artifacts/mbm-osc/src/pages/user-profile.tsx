@@ -1,27 +1,37 @@
 import { AppLayout } from "@/components/layout/app-layout";
-import { 
-  useGetUserByUsername, 
+import {
+  useGetUserByUsername,
   useGetUserRepos,
   useGetUserContributions,
   useGetMe,
 } from "@workspace/api-client-react";
-import { useParams, Link, Redirect } from "wouter";
+import { useParams, Link, Redirect, useSearch, useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ContributionGraph } from "@/components/contribution-graph";
 import { RepoCard } from "@/components/repo-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, Calendar, GitCommit, Pencil, Flame, Award } from "lucide-react";
+import { Building2, Calendar, GitCommit, Pencil, Flame, Award, Share2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { ShareableCard } from "@/components/shareable-card";
+
+async function fetchCardData(username: string) {
+  const res = await fetch("/api/users/me/card");
+  if (!res.ok) return null;
+  return res.json();
+}
 
 export default function UserProfile() {
   const { username } = useParams<{ username: string }>();
   const safeUsername = username || "";
+  const search = useSearch();
+  const showCard = new URLSearchParams(search).get("card") === "true";
+  const [, navigate] = useLocation();
 
   const { data: me, isLoading: loadingMe } = useGetMe();
 
-  // If the URL has a placeholder/null username, redirect to the real profile once available
   const isBadUsername = !safeUsername || safeUsername === "null" || safeUsername === "undefined";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,7 +43,12 @@ export default function UserProfile() {
 
   const isOwnProfile = !!me?.username && me.username === safeUsername;
 
-  // Redirect /u/null or /u/undefined → /u/<real username> once we know it
+  const { data: cardData } = useQuery({
+    queryKey: ["card-data-profile", safeUsername],
+    queryFn: () => fetchCardData(safeUsername),
+    enabled: isOwnProfile && showCard,
+  });
+
   if (isBadUsername) {
     if (loadingMe) {
       return (
@@ -99,6 +114,19 @@ export default function UserProfile() {
   return (
     <AppLayout>
       <div className="space-y-8 max-w-5xl mx-auto">
+
+        {/* Shareable card prominently at top if ?card=true */}
+        {showCard && cardData && (
+          <div className="flex flex-col items-center gap-4 py-4">
+            <div className="overflow-x-auto w-full flex justify-center">
+              <ShareableCard data={cardData} theme="dark" />
+            </div>
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => navigate(`/u/${safeUsername}`)}>
+              Back to profile
+            </Button>
+          </div>
+        )}
+
         <div className="flex flex-col md:flex-row gap-8 items-start">
           {/* Left column — avatar + info */}
           <div className="w-full md:w-1/3 flex flex-col gap-4">
@@ -117,12 +145,20 @@ export default function UserProfile() {
             </div>
 
             {isOwnProfile && (
-              <Link href="/settings">
-                <Button variant="outline" size="sm" className="w-full gap-2">
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit Profile
-                </Button>
-              </Link>
+              <div className="flex gap-2">
+                <Link href="/settings" className="flex-1">
+                  <Button variant="outline" size="sm" className="w-full gap-2">
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit Profile
+                  </Button>
+                </Link>
+                <Link href="/card">
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <Share2 className="h-3.5 w-3.5" />
+                    My Card
+                  </Button>
+                </Link>
+              </div>
             )}
 
             {user.bio && (

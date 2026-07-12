@@ -20,6 +20,7 @@ import NotFound from "@/pages/not-found";
 import Groups from "@/pages/groups";
 import GroupDetail from "@/pages/group-detail";
 import SubjectPage from "@/pages/subject";
+import ContributionCard from "@/pages/contribution-card";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -214,6 +215,7 @@ function ClerkProviderWithRoutes() {
             <Route path="/groups"><ProtectedRoute component={Groups} /></Route>
             <Route path="/groups/:id"><ProtectedRoute component={GroupDetail} /></Route>
             <Route path="/subject/:code"><SubjectPage /></Route>
+            <Route path="/card"><ProtectedRoute component={ContributionCard} /></Route>
 
             <Route component={NotFound} />
           </Switch>
