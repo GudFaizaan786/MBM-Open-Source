@@ -16,10 +16,6 @@ export const reposTable = pgTable("repos", {
   tags: json("tags").$type<string[]>().notNull().default([]),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  downloadCount: integer("download_count").notNull().default(0),
-  examType: text("exam_type"),
-  syllabusYear: integer("syllabus_year"),
-  endorsedByFaculty: boolean("endorsed_by_faculty").notNull().default(false),
 });
 
 export const insertRepoSchema = createInsertSchema(reposTable).omit({ id: true, createdAt: true, updatedAt: true, starCount: true, contributionCount: true });

@@ -25,11 +25,6 @@ export interface User {
   totalContributions?: number;
   currentStreak?: number;
   longestStreak?: number;
-  /** @nullable */
-  batchYear?: number | null;
-  /** @nullable */
-  section?: string | null;
-  emailVerified?: boolean;
   createdAt: string;
 }
 
@@ -80,11 +75,6 @@ export interface UserProfile {
   totalContributions: number;
   currentStreak: number;
   longestStreak: number;
-  /** @nullable */
-  batchYear?: number | null;
-  /** @nullable */
-  section?: string | null;
-  emailVerified?: boolean;
   createdAt: string;
   repos: Repo[];
 }
@@ -95,13 +85,6 @@ export interface UserUpdate {
   bio?: string;
   branch?: string;
   year?: string;
-  /** @nullable */
-  batchYear?: number | null;
-  /** @nullable */
-  section?: string | null;
-  /** @nullable */
-  collegeEmail?: string | null;
-  shareableCardEnabled?: boolean;
 }
 
 export type RepoInputType = typeof RepoInputType[keyof typeof RepoInputType];
@@ -244,109 +227,6 @@ export interface ActivityItem {
   createdAt: string;
 }
 
-export interface Subject {
-  id: number;
-  code: string;
-  name: string;
-  branch: string;
-  /** @nullable */
-  semester?: number | null;
-  /** @nullable */
-  credits?: number | null;
-}
-
-export type ReactionInputType = typeof ReactionInputType[keyof typeof ReactionInputType];
-
-
-export const ReactionInputType = {
-  helpful: 'helpful',
-  fire: 'fire',
-  bookmark: 'bookmark',
-} as const;
-
-export interface ReactionInput {
-  type: ReactionInputType;
-}
-
-export interface ReactionSummary {
-  helpful: number;
-  fire: number;
-  bookmark: number;
-  myReactions: string[];
-}
-
-export interface StudyGroup {
-  id: number;
-  name: string;
-  /** @nullable */
-  description?: string | null;
-  /** @nullable */
-  branch?: string | null;
-  /** @nullable */
-  semester?: number | null;
-  isPrivate: boolean;
-  /** @nullable */
-  inviteCode?: string | null;
-  ownerId: number;
-  memberCount?: number;
-  createdAt: string;
-}
-
-export interface GroupInviteCode {
-  inviteCode?: string;
-}
-
-export interface NotificationReadRequest {
-  ids?: number[];
-}
-
-export interface StudyGroupInput {
-  /** @minLength 1 */
-  name: string;
-  description?: string;
-  branch?: string;
-  semester?: number;
-  isPrivate?: boolean;
-}
-
-export type NotificationItemType = typeof NotificationItemType[keyof typeof NotificationItemType];
-
-
-export const NotificationItemType = {
-  star: 'star',
-  comment: 'comment',
-  group_invite: 'group_invite',
-  weekly_digest: 'weekly_digest',
-} as const;
-
-export interface NotificationItem {
-  id: number;
-  userId: number;
-  type: NotificationItemType;
-  title: string;
-  message: string;
-  /** @nullable */
-  link?: string | null;
-  isRead: boolean;
-  createdAt: string;
-}
-
-export interface ShareableCard {
-  userId: number;
-  username: string;
-  displayName: string;
-  /** @nullable */
-  avatarUrl?: string | null;
-  /** @nullable */
-  branch?: string | null;
-  /** @nullable */
-  batchYear?: number | null;
-  totalContributions: number;
-  currentStreak: number;
-  longestStreak: number;
-  topRepos: Repo[];
-}
-
 export type ListReposParams = {
 type?: ListReposType;
 search?: string;
@@ -375,17 +255,4 @@ export const GetLeaderboardPeriod = {
   month: 'month',
   alltime: 'alltime',
 } as const;
-
-export type ListSubjectsParams = {
-branch?: string;
-semester?: number;
-};
-
-export type ListGroupsParams = {
-branch?: string;
-};
-
-export type GetNotificationsParams = {
-unreadOnly?: boolean;
-};
 

@@ -17,11 +17,6 @@ export const usersTable = pgTable("users", {
   lastContributionDate: text("last_contribution_date"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  batchYear: integer("batch_year"),
-  section: text("section"),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  collegeEmail: text("college_email"),
-  shareableCardEnabled: boolean("shareable_card_enabled").notNull().default(true),
 });
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({ id: true, createdAt: true, updatedAt: true });

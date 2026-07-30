@@ -4,7 +4,3 @@ export * from "./stars";
 export * from "./files";
 export * from "./contributions";
 export * from "./activity";
-export * from "./subjects";
-export * from "./reactions";
-export * from "./groups";
-export * from "./notifications";

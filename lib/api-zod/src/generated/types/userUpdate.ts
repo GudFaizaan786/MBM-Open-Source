@@ -12,11 +12,4 @@ export interface UserUpdate {
   bio?: string;
   branch?: string;
   year?: string;
-  /** @nullable */
-  batchYear?: number | null;
-  /** @nullable */
-  section?: string | null;
-  /** @nullable */
-  collegeEmail?: string | null;
-  shareableCardEnabled?: boolean;
 }

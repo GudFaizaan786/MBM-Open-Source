@@ -27,7 +27,7 @@ if (!basePath) {
 }
 
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH || basePath,
+  base: basePath,
   plugins: [
     react(),
     tailwindcss({ optimize: false }),

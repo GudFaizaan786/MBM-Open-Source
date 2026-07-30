@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { getAuth } from "@clerk/express";
-import { eq, desc, gt, sql } from "drizzle-orm";
-import { db, usersTable, reposTable, starsTable, reactionsTable } from "@workspace/db";
+import { eq, desc } from "drizzle-orm";
+import { db, usersTable, reposTable, starsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
 
 const router = Router();
@@ -59,33 +59,12 @@ router.get("/me", requireAuth, async (req: any, res: any) => {
 router.patch("/me", requireAuth, async (req: any, res: any) => {
   try {
     const user = await getOrCreateUser(req.clerkUserId);
-    const { username, displayName, bio, branch, year, batchYear, section, collegeEmail, shareableCardEnabled } = req.body;
-
-    if (collegeEmail) {
-      if (!collegeEmail.endsWith("@mbm.ac.in") && !collegeEmail.endsWith("@mits.ac.in")) {
-        return res.status(400).json({ error: "College email must end in @mbm.ac.in or @mits.ac.in" });
-      }
-    }
-
-    const emailChanged = collegeEmail !== undefined && collegeEmail !== user.collegeEmail;
-
+    const { username, displayName, bio, branch, year } = req.body;
     const [updated] = await db
       .update(usersTable)
-      .set({
-        username,
-        displayName,
-        bio,
-        branch,
-        year,
-        ...(batchYear !== undefined ? { batchYear } : {}),
-        ...(section !== undefined ? { section } : {}),
-        ...(collegeEmail !== undefined ? { collegeEmail, ...(emailChanged ? { emailVerified: false } : {}) } : {}),
-        ...(shareableCardEnabled !== undefined ? { shareableCardEnabled } : {}),
-        updatedAt: new Date(),
-      })
+      .set({ username, displayName, bio, branch, year, updatedAt: new Date() })
       .where(eq(usersTable.id, user.id))
       .returning();
-
     res.json({
       id: updated.id,
       clerkId: updated.clerkId,
@@ -95,11 +74,6 @@ router.patch("/me", requireAuth, async (req: any, res: any) => {
       avatarUrl: updated.avatarUrl,
       branch: updated.branch,
       year: updated.year,
-      batchYear: updated.batchYear,
-      section: updated.section,
-      collegeEmail: updated.collegeEmail,
-      emailVerified: updated.emailVerified,
-      shareableCardEnabled: updated.shareableCardEnabled,
       totalContributions: updated.totalContributions,
       currentStreak: updated.currentStreak,
       longestStreak: updated.longestStreak,
@@ -133,9 +107,6 @@ router.get("/:username", async (req: any, res: any) => {
       totalContributions: user.totalContributions,
       currentStreak: user.currentStreak,
       longestStreak: user.longestStreak,
-      batchYear: user.batchYear,
-      section: user.section,
-      emailVerified: user.emailVerified,
       createdAt: user.createdAt.toISOString(),
       repos: repos.map((r) => ({
         id: r.id,
@@ -256,69 +227,6 @@ router.get("/:username/contributions", async (req: any, res: any) => {
     });
   } catch (err) {
     req.log.error({ err }, "getUserContributions error");
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-router.get("/me/card", requireAuth, async (req: any, res: any) => {
-  try {
-    const user = await getOrCreateUser(req.clerkUserId);
-
-    const higherRankCount = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(usersTable)
-      .where(gt(usersTable.totalContributions, user.totalContributions));
-    const rank = Number(higherRankCount[0]?.count ?? 0) + 1;
-
-    const repos = await db.select().from(reposTable).where(eq(reposTable.ownerId, user.id));
-    const subjectCounts: Record<string, number> = {};
-    for (const r of repos) {
-      if (r.subject) subjectCounts[r.subject] = (subjectCounts[r.subject] || 0) + 1;
-    }
-    const topSubjects = Object.entries(subjectCounts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([s]) => s);
-
-    res.json({
-      username: user.username,
-      displayName: user.displayName,
-      avatarUrl: user.avatarUrl,
-      branch: user.branch,
-      year: user.year,
-      totalContributions: user.totalContributions,
-      currentStreak: user.currentStreak,
-      longestStreak: user.longestStreak,
-      rank,
-      topSubjects,
-    });
-  } catch (err) {
-    req.log.error({ err }, "getShareableCard error");
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-router.get("/:username/stats", async (req: any, res: any) => {
-  try {
-    const { username } = req.params;
-    const user = await db.query.usersTable.findFirst({ where: eq(usersTable.username, username) });
-    if (!user) return res.status(404).json({ error: "User not found" });
-
-    const repos = await db.select({ id: reposTable.id }).from(reposTable).where(eq(reposTable.ownerId, user.id));
-    const repoIds = repos.map((r) => r.id);
-
-    let helpfulCount = 0;
-    if (repoIds.length > 0) {
-      const result = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(reactionsTable)
-        .where(sql`${reactionsTable.repoId} = ANY(ARRAY[${sql.join(repoIds.map((id) => sql`${id}`), sql`, `)}]) AND ${reactionsTable.type} = 'helpful'`);
-      helpfulCount = Number(result[0]?.count ?? 0);
-    }
-
-    res.json({ helpfulCount });
-  } catch (err) {
-    req.log.error({ err }, "getUserStats error");
     res.status(500).json({ error: "Internal server error" });
   }
 });

@@ -1,12 +1,10 @@
 import { Link, useLocation } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
-import { useGetMe, useGetNotifications } from "@workspace/api-client-react";
-import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, User, Users, Share2 } from "lucide-react";
+import { useGetMe } from "@workspace/api-client-react";
+import { LayoutDashboard, Compass, Trophy, PlusCircle, Settings, LogOut, Code2, Menu, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { NotificationBell } from "@/components/notification-bell";
-import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -14,36 +12,24 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { signOut } = useClerk();
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
   const { data: me } = useGetMe();
-  const { data: notifications } = useGetNotifications({ unreadOnly: true });
 
   const profileUsername = me?.username ?? null;
-  const unreadCount = notifications?.length ?? 0;
 
   const navigation = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Explore", href: "/explore", icon: Compass },
     { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
-    { name: "Study Groups", href: "/groups", icon: Users, badge: unreadCount > 0 ? unreadCount : undefined },
   ];
 
   const NavLinks = () => (
     <>
       <div className="space-y-1">
         {navigation.map((item) => {
-          const isActive = location === item.href || location.startsWith(item.href + "/");
+          const isActive = location === item.href;
           return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${isActive ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              <span className="flex-1">{item.name}</span>
-              {item.badge !== undefined && (
-                <Badge className="h-4 min-w-4 px-1 text-[10px] leading-none bg-primary text-primary-foreground">
-                  {item.badge > 99 ? "99+" : item.badge}
-                </Badge>
-              )}
+            <Link key={item.name} href={item.href} className={`flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${isActive ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
+              <item.icon className="h-4 w-4" />
+              {item.name}
             </Link>
           );
         })}
@@ -86,10 +72,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             Profile
           </span>
         )}
-        <Link href="/card" className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
-          <Share2 className="h-4 w-4" />
-          <span className="flex-1">My Card</span>
-        </Link>
         <Link href="/settings" className="flex items-center gap-3 px-3 py-2 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
           <Settings className="h-4 w-4" />
           Settings
@@ -104,21 +86,35 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
-      {/* Mobile Header — logo + notification bell only; bottom nav handles navigation */}
+      {/* Mobile Header */}
       <div className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card">
         <div className="flex items-center gap-2">
           <Code2 className="h-6 w-6 text-primary" />
           <span className="font-bold tracking-tight">MBM OSC</span>
         </div>
-        <NotificationBell />
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon"><Menu className="h-5 w-5" /></Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-64 p-0 bg-sidebar border-r-border flex flex-col">
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            <div className="p-4 border-b border-border flex items-center gap-2">
+              <Code2 className="h-6 w-6 text-primary" />
+              <span className="font-bold tracking-tight text-sidebar-foreground">MBM OSC</span>
+            </div>
+            <div className="flex-1 overflow-y-auto py-4 px-3">
+              <NavLinks />
+            </div>
+            <UserFooter />
+          </SheetContent>
+        </Sheet>
       </div>
 
       {/* Desktop Sidebar */}
       <div className="hidden md:flex w-64 flex-col fixed inset-y-0 left-0 border-r border-border bg-sidebar z-10">
         <div className="h-16 flex items-center gap-2 px-6 border-b border-border">
           <Code2 className="h-6 w-6 text-primary" />
-          <span className="font-bold text-lg tracking-tight text-sidebar-foreground flex-1">MBM OSC</span>
-          <NotificationBell />
+          <span className="font-bold text-lg tracking-tight text-sidebar-foreground">MBM OSC</span>
         </div>
         <div className="flex-1 overflow-y-auto py-6 px-3">
           <NavLinks />
@@ -128,16 +124,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <div className="flex-1 md:ml-64 flex flex-col min-h-screen">
-        <main className="flex-1 p-4 md:p-8 pb-24 md:pb-8">
+        <main className="flex-1 p-4 md:p-8">
           {children}
         </main>
-        <footer className="py-6 text-center text-sm text-muted-foreground border-t border-border hidden md:block">
+        <footer className="py-6 text-center text-sm text-muted-foreground border-t border-border">
           Built with passion for MBM by Studium Devs
         </footer>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav />
     </div>
   );
 }

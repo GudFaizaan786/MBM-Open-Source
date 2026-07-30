@@ -22,10 +22,5 @@ export interface User {
   totalContributions?: number;
   currentStreak?: number;
   longestStreak?: number;
-  /** @nullable */
-  batchYear?: number | null;
-  /** @nullable */
-  section?: string | null;
-  emailVerified?: boolean;
   createdAt: string;
 }
