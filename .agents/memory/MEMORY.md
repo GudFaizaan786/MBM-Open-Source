@@ -1,0 +1,1 @@
+- [GitHub connector pushes](github-push-quirk.md) — high-volume repository writes may trigger a Replit proxy throttle; verify the remote ref explicitly.
